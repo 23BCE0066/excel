@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Analytics Dashboard</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.7.1/dist/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .card { box-shadow: 0 6px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05); }
+        .scrollable-table { max-height: 400px; overflow-y: auto; }
+        .history-item { cursor: pointer; }
+        .history-item:hover { background-color: #e5e7eb; }
+        .nav-button {
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .nav-button.active {
+            background-color: #4f46e5; /* indigo-600 */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.4);
+        }
+        .nav-button:not(.active):hover {
+            background-color: #eef2ff; /* indigo-50 */
+            color: #4f46e5;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <div id="app" class="max-w-7xl mx-auto p-4 sm:p-8">
+
+        <!-- NEW NAVIGATION BAR -->
+        <nav class="sticky top-0 bg-gray-50 z-10">
+             <div class="flex justify-between items-center py-4 px-2 mb-4 border-b border-gray-200">
+                <div class="flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span class="text-2xl font-extrabold text-gray-900">Excel Analytics</span>
+                    <span class="text-sm text-gray-500 hidden sm:inline-block">Data-driven insights</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <p id="authStatus" class="text-sm font-medium text-gray-700 hidden sm:block">Loading User...</p>
+                    <button onclick="handleAuthAction()" id="authActionButton" class="flex items-center px-3 py-1 text-red-600 text-sm font-semibold rounded-full hover:bg-gray-100 transition duration-150 disabled:opacity-50" disabled>
+                        <!-- Content will be set by JavaScript -->
+                    </button>
+                </div>
+            </div>
+
+            <!-- Page Navigation Tabs -->
+            <div class="flex space-x-2 pb-4 overflow-x-auto justify-center sm:justify-start">
+                <button id="navHome" class="nav-button active" onclick="switchPage('homePage')">Home</button>
+                <button id="navDashboard" class="nav-button" onclick="switchPage('mainDashboard')">Dashboard</button>
+                <button id="navAnalysis" class="nav-button" onclick="switchPage('analysisView')">Analysis</button>
+                <button id="navHelp" class="nav-button" onclick="switchPage('helpPage')">Help & Docs</button>
+                <button id="navContact" class="nav-button" onclick="switchPage('contactPage')">Contact Us</button>
+            </div>
+        </nav>
+        
+        <!-- --- PAGE CONTENT CONTAINERS --- -->
+        <div id="pageContent" class="pt-4">
+
+            <!-- 1. HOME PAGE (New Content) -->
+            <div id="homePage" class="transition duration-300">
+                <header class="text-center py-12 bg-indigo-50 rounded-2xl mb-10 shadow-lg">
+                    <h1 class="text-5xl font-extrabold text-indigo-700 leading-tight">
+                        Transform Your Data into Decisions
+                    </h1>
+                    <p class="text-xl text-indigo-500 mt-4 max-w-2xl mx-auto">
+                        The simplest platform for instant Excel CSV analysis and visualization.
+                    </p>
+                    <button onclick="switchPage('mainDashboard')" class="mt-6 px-8 py-3 bg-indigo-600 text-white text-lg font-semibold rounded-full hover:bg-indigo-700 transition duration-300 transform hover:scale-105 shadow-xl">
+                        Start Analyzing Now
+                    </button>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="card bg-white p-6 rounded-xl border-l-4 border-indigo-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-indigo-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Effortless Upload</h3>
+                        <p class="text-gray-600">Drag and drop your Excel-exported CSV files directly into the platform. Start visualizing in seconds.</p>
+                    </div>
+                    <div class="card bg-white p-6 rounded-xl border-l-4 border-indigo-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-indigo-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 21h18" /></svg>
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Custom Charts</h3>
+                        <p class="text-gray-600">Choose aggregation methods (Sum, Average, Count), chart types (Bar, Line, Doughnut), and custom titles easily.</p>
+                    </div>
+                    <div class="card bg-white p-6 rounded-xl border-l-4 border-indigo-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-indigo-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c1.657 0 3 .895 3 2s-1.343 2-3 2-3-.895-3-2 1.343-2 3-2z" /><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 00-18 0z" /></svg>
+                        <h3 class="text-xl font-bold text-gray-800 mb-2">Persistent History</h3>
+                        <p class="text-gray-600">Sign in with Google to securely save and retrieve all your generated chart configurations instantly.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. MAIN DASHBOARD VIEW (Existing File Management) -->
+            <div id="mainDashboard" class="hidden">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Total Files Card -->
+                    <div class="card bg-indigo-600 text-white p-6 rounded-xl flex flex-col justify-between h-36">
+                        <div class="flex justify-between items-start">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                            <span class="text-2xl font-bold" id="totalFiles">0</span>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-lg font-semibold">Total Files</p>
+                            <p class="text-sm text-indigo-200">Excel files uploaded</p>
+                        </div>
+                    </div>
+
+                    <!-- Total Sheets Card -->
+                    <div class="card bg-white p-6 rounded-xl flex flex-col justify-between h-36">
+                        <div class="flex justify-between items-start">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                            <span class="text-2xl font-bold text-gray-900" id="totalSheets">0</span>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-lg font-semibold text-gray-800">Total Sheets</p>
+                            <p class="text-sm text-gray-500">Across all files (Mocked)</p>
+                        </div>
+                    </div>
+
+                    <!-- Total Rows Card -->
+                    <div class="card bg-white p-6 rounded-xl flex flex-col justify-between h-36">
+                        <div class="flex justify-between items-start">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 18V6"></path><path d="M4 12h16"></path><path d="M16 4h4v4"></path><path d="M4 16h4v4"></path></svg>
+                            <span class="text-2xl font-bold text-gray-900" id="totalRows">0</span>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-lg font-semibold text-gray-800">Total Rows</p>
+                            <p class="text-sm text-gray-500">Data rows analyzed</p>
+                        </div>
+                    </div>
+
+                    <!-- Data Quality Card -->
+                    <div class="card bg-white p-6 rounded-xl flex flex-col justify-between h-36">
+                        <div class="flex justify-between items-start">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-8m0 0V4"></path><path d="M4 12h16"></path><path d="M8 8l8 8m-8 0l8-8"></path></svg>
+                            <span class="text-2xl font-bold text-gray-900" id="dataQuality">0%</span>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-lg font-semibold text-gray-800">Data Quality</p>
+                            <p class="text-sm text-gray-500">Average data completeness (Mocked)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Upload Button (Trigger for hidden file input) -->
+                <input type="file" id="csvFileInput" accept=".csv" class="hidden" />
+                <button onclick="document.getElementById('csvFileInput').click()" class="flex items-center px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition duration-150 transform hover:scale-[1.01] active:scale-[0.99] mb-10 shadow-md">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    Upload New File
+                </button>
+
+                <!-- Your Files Section -->
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Your Files</h2>
+                <div id="fileListContainer" class="space-y-4">
+                    <div id="filePlaceholder" class="card bg-white p-6 rounded-xl text-center text-gray-500 border border-gray-200">
+                        No files uploaded yet. Click "Upload New File" to begin analysis.
+                    </div>
+                    <!-- File Item will be injected here -->
+                </div>
+            </div>
+
+
+            <!-- 3. ANALYSIS VIEW (Existing Charting) -->
+            <div id="analysisView" class="hidden">
+                 <button onclick="switchPage('mainDashboard')" class="flex items-center mb-6 text-indigo-600 font-semibold hover:text-indigo-800 transition duration-150">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                    </svg>
+                    Back to Dashboard
+                </button>
+
+                <!-- Data Table Preview -->
+                <div class="card bg-white p-6 rounded-xl mb-8">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        Data Preview: <span id="viewFileName" class="ml-2 text-indigo-600"></span>
+                    </h2>
+                    <div id="dataTableContainer" class="scrollable-table border border-gray-200 rounded-lg">
+                        <!-- Table will be injected here -->
+                    </div>
+                </div>
+
+                <!-- Visualization Section -->
+                <div class="card bg-white p-6 rounded-xl">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-6 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 21h18" />
+                        </svg>
+                        Chart Configuration
+                    </h2>
+
+                    <!-- Selector Controls -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 mb-4">
+                        <!-- Chart Type Selector -->
+                        <div>
+                            <label for="chartType" class="block text-sm font-medium text-gray-700 mb-1">Chart Type</label>
+                            <select id="chartType" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-gray-50">
+                                <option value="bar">Bar Chart</option>
+                                <option value="line">Line Chart</option>
+                                <option value="doughnut">Doughnut Chart</option>
+                            </select>
+                        </div>
+
+                        <!-- Aggregation Selector -->
+                        <div>
+                            <label for="aggregationMethod" class="block text-sm font-medium text-gray-700 mb-1">Aggregation</label>
+                            <select id="aggregationMethod" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-gray-50">
+                                <option value="avg">Average</option>
+                                <option value="sum">Sum</option>
+                                <option value="count">Count</option>
+                            </select>
+                        </div>
+
+                        <!-- X-Axis Label Column -->
+                        <div>
+                            <label for="labelColumn" class="block text-sm font-medium text-gray-700 mb-1">X-Axis Label Column (Category)</label>
+                            <select id="labelColumn" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-gray-50"></select>
+                        </div>
+
+                        <!-- Y-Axis Data Column -->
+                        <div>
+                            <label for="dataColumn" class="block text-sm font-medium text-gray-700 mb-1">Y-Axis Data Column (Value)</label>
+                            <select id="dataColumn" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-gray-50"></select>
+                        </div>
+                    </div>
+
+                    <!-- Custom Title and Generate Button -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                        <div class="md:col-span-3">
+                            <label for="chartTitleInput" class="block text-sm font-medium text-gray-700 mb-1">Custom Chart Title</label>
+                            <input type="text" id="chartTitleInput" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md bg-white shadow-sm" placeholder="e.g., 'Total Revenue by Quarter'">
+                        </div>
+
+                        <div class="flex items-end">
+                            <button onclick="updateChart(true)" class="w-full h-fit px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition duration-150 transform hover:scale-[1.02] active:scale-[0.98] shadow-md">
+                                Generate & Save Chart
+                            </button>
+                        </div>
+                    </div>
+
+
+                    <!-- Chart Rendering Area -->
+                    <div class="h-96 w-full p-4 border border-gray-200 rounded-xl bg-gray-50 shadow-inner">
+                        <canvas id="dataChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Saved Charts History Section -->
+                <div class="card bg-white p-6 rounded-xl mt-8">
+                    <h2 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c1.657 0 3 .895 3 2s-1.343 2-3 2-3-.895-3-2 1.343-2 3-2z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10a2 2 0 100-4 2 2 0 000 4z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 00-18 0z" />
+                        </svg>
+                        Your Saved Charts History
+                    </h2>
+                    <div id="chartHistoryContainer" class="grid grid-cols-1 gap-3">
+                        <p class="text-gray-500 text-center py-4" id="historyPlaceholder">Sign in to see your history.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. HELP & DOCS PAGE (New Content) -->
+            <div id="helpPage" class="hidden transition duration-300">
+                <div class="card bg-white p-8 rounded-xl">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6 border-b pb-2">Help & Documentation</h2>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="text-xl font-semibold text-indigo-600 mb-2">1. Getting Started: Uploading Data</h3>
+                            <p class="text-gray-700">The platform requires data in a **Comma Separated Values (.csv)** format. You can export this easily from any spreadsheet program (Excel, Sheets) using the 'Save As' or 'Export' option. Click the **Upload New File** button on the Dashboard to load your data.</p>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-xl font-semibold text-indigo-600 mb-2">2. Understanding Aggregation</h3>
+                            <ul class="list-disc list-inside text-gray-700 space-y-1 ml-4">
+                                <li>**Sum:** Adds up the numerical values in the Data Column for each category in the Label Column.</li>
+                                <li>**Average (Avg):** Calculates the mean of the numerical values in the Data Column for each category.</li>
+                                <li>**Count:** Simply counts the number of records belonging to each category in the Label Column.</li>
+                            </ul>
+                        </div>
+                        
+                        <div>
+                            <h3 class="text-xl font-semibold text-indigo-600 mb-2">3. Saving Your Work</h3>
+                            <p class="text-gray-700">You must be **signed in with Google** to save your chart configurations. Use the **Generate & Save Chart** button to store your current visualization setup in your personal history, allowing you to reload it later.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. CONTACT US PAGE (New Content) -->
+            <div id="contactPage" class="hidden transition duration-300">
+                <div class="card bg-white p-8 rounded-xl max-w-lg mx-auto text-center border-t-4 border-indigo-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-indigo-600 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <h2 class="text-3xl font-bold text-gray-800 mb-4">Get In Touch</h2>
+                    <p class="text-lg text-gray-600 mb-6">We'd love to hear your feedback or assist with any platform questions.</p>
+                    
+                    <div class="bg-gray-100 p-4 rounded-lg">
+                        <p class="text-sm text-gray-500 font-semibold uppercase">Email Support</p>
+                        <a href="mailto:mehulunknown@gmail.com" class="text-indigo-600 text-xl font-bold hover:underline transition duration-150">mehulunknown@gmail.com</a>
+                    </div>
+                    
+                    <p class="text-xs text-gray-400 mt-6">Expected response time: 24-48 hours.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Custom Modal for Messages (Instead of alert()) -->
+    <div id="messageModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white p-6 rounded-lg shadow-2xl max-w-sm w-full">
+            <h3 class="text-xl font-bold text-red-600 mb-4" id="modalTitle">Error</h3>
+            <p class="text-gray-700 mb-6" id="modalMessage">An unknown error occurred.</p>
+            <button onclick="closeModal()" class="w-full px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition duration-150">
+                OK
+            </button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Imports -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, signOut, GoogleAuthProvider, signInWithPopup, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, onSnapshot, collection, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Expose Firebase functions to the global scope for use in the main script block
+        window.firebase = { 
+            initializeApp, getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, signOut, 
+            getFirestore, addDoc, onSnapshot, collection, query, orderBy, serverTimestamp, setLogLevel,
+            GoogleAuthProvider, signInWithPopup, setPersistence, browserSessionPersistence
+        };
+    </script>
+    
+    <script>
+        // --- Global Variables (Mandated) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app, auth, db, userId = null;
+        let globalData = {
+            headers: [],
+            rows: [],
+            fileName: null,
+            fileSize: 0,
+            uploadTime: null,
+            chartInstance: null,
+            currentPage: 'homePage' // Track current page
+        };
+
+        const elements = {
+            csvFileInput: document.getElementById('csvFileInput'),
+            
+            // Page Containers
+            homePage: document.getElementById('homePage'),
+            mainDashboard: document.getElementById('mainDashboard'),
+            analysisView: document.getElementById('analysisView'),
+            helpPage: document.getElementById('helpPage'),
+            contactPage: document.getElementById('contactPage'),
+
+            // Nav Buttons
+            navHome: document.getElementById('navHome'),
+            navDashboard: document.getElementById('navDashboard'),
+            navAnalysis: document.getElementById('navAnalysis'),
+            navHelp: document.getElementById('navHelp'),
+            navContact: document.getElementById('navContact'),
+            
+            // Summary Cards
+            totalFiles: document.getElementById('totalFiles'),
+            totalSheets: document.getElementById('totalSheets'),
+            totalRows: document.getElementById('totalRows'),
+            dataQuality: document.getElementById('dataQuality'),
+            fileListContainer: document.getElementById('fileListContainer'),
+            filePlaceholder: document.getElementById('filePlaceholder'),
+            viewFileName: document.getElementById('viewFileName'),
+            
+            // Chart Elements
+            dataTableContainer: document.getElementById('dataTableContainer'),
+            labelColumn: document.getElementById('labelColumn'),
+            dataColumn: document.getElementById('dataColumn'),
+            dataChart: document.getElementById('dataChart'),
+            chartType: document.getElementById('chartType'),
+            aggregationMethod: document.getElementById('aggregationMethod'),
+            chartTitleInput: document.getElementById('chartTitleInput'),
+            chartHistoryContainer: document.getElementById('chartHistoryContainer'),
+
+            // Auth/Modal Elements
+            messageModal: document.getElementById('messageModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalMessage: document.getElementById('modalMessage'),
+            authStatus: document.getElementById('authStatus'),
+            authActionButton: document.getElementById('authActionButton'), 
+        };
+
+        // Default options for dropdowns (populated immediately)
+        const defaultChartOptions = `<option value="bar">Bar Chart</option><option value="line">Line Chart</option><option value="doughnut">Doughnut Chart</option>`;
+        const defaultAggregationOptions = `<option value="avg">Average</option><option value="sum">Sum</option><option value="count">Count</option>`;
+        elements.chartType.innerHTML = defaultChartOptions;
+        elements.aggregationMethod.innerHTML = defaultAggregationOptions;
+
+
+        // --- Navigation Functions ---
+
+        /**
+         * Switches the active page content and updates the navigation buttons.
+         * @param {string} pageId The ID of the page container to show (e.g., 'homePage').
+         */
+        window.switchPage = function(pageId) {
+            const pageContainers = [elements.homePage, elements.mainDashboard, elements.analysisView, elements.helpPage, elements.contactPage];
+            const navButtons = [elements.navHome, elements.navDashboard, elements.navAnalysis, elements.navHelp, elements.navContact];
+
+            pageContainers.forEach(container => {
+                if (container.id === pageId) {
+                    container.classList.remove('hidden');
+                } else {
+                    container.classList.add('hidden');
+                }
+            });
+
+            navButtons.forEach(button => {
+                if (button.id === 'nav' + pageId.charAt(0).toUpperCase() + pageId.slice(1).replace('Page', '')) {
+                    button.classList.add('active');
+                } else {
+                    button.classList.remove('active');
+                }
+            });
+            globalData.currentPage = pageId;
+        }
+
+        // Renamed/Aliased for compatibility with existing chart logic (click of 'View' button)
+        window.showAnalysisView = () => switchPage('analysisView');
+        window.showMainDashboard = () => switchPage('mainDashboard');
+
+
+        // --- Firebase Functions ---
+
+        async function initFirebase() {
+            if (typeof firebase === 'undefined') {
+                console.error("Firebase SDK not loaded. Cannot initialize.");
+                return;
+            }
+
+            try {
+                app = firebase.initializeApp(firebaseConfig);
+                auth = firebase.getAuth(app);
+                db = firebase.getFirestore(app);
+                
+                await firebase.setPersistence(auth, firebase.browserSessionPersistence);
+
+                firebase.onAuthStateChanged(auth, (user) => {
+                    const authActionButton = elements.authActionButton;
+                    elements.authStatus.classList.remove('hidden');
+
+                    if (user) {
+                        userId = user.uid;
+                        const userDisplay = user.email || user.displayName || 'Unknown User';
+                        elements.authStatus.innerHTML = userDisplay;
+                        
+                        authActionButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>Sign Out`;
+                        authActionButton.classList.remove('text-indigo-600');
+                        authActionButton.classList.add('text-red-600');
+                        authActionButton.disabled = false;
+                        listenForHistory();
+                    } else {
+                        userId = null;
+                        if (initialAuthToken) {
+                            firebase.signInWithCustomToken(auth, initialAuthToken).catch(err => {
+                                console.error("Custom token sign-in failed:", err);
+                                setSignedOutUI();
+                            });
+                        } else {
+                            setSignedOutUI();
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error("Firebase initialization or sign-in failed:", error);
+                elements.authStatus.textContent = `Error: Auth Failed`;
+                showModal("Authentication Error", "Could not connect to the backend service. Check console for details.");
+            }
+        }
+        
+        function setSignedOutUI() {
+            const authActionButton = elements.authActionButton;
+            elements.authStatus.textContent = 'Sign In required';
+            
+            authActionButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2.07 15.17l-1.42-1.41C7.3 14.7 6 13.06 6 12c0-2.8 2.2-5 5-5s5 2.2 5 5-2.2 5-5 5z"/><path d="M12 12l.01-.01L12 12zM12 10a2 2 0 100 4 2 2 0 000-4z"/></svg>Sign In`;
+            authActionButton.classList.remove('text-red-600');
+            authActionButton.classList.add('text-indigo-600');
+            authActionButton.disabled = false;
+            elements.chartHistoryContainer.innerHTML = '<p class="text-gray-500 text-center py-4">Sign in to see your history.</p>';
+        }
+        
+        window.handleAuthAction = function() {
+            if (auth && auth.currentUser) {
+                signOutUser();
+            } else {
+                signInWithGoogle();
+            }
+        }
+
+        async function signInWithGoogle() {
+            try {
+                const provider = new firebase.GoogleAuthProvider();
+                await firebase.signInWithPopup(auth, provider);
+            } catch (error) {
+                console.error("Google Sign-In failed:", error);
+                showModal("Sign-In Failed", `Could not sign in with Google. Error: <b>${error.message}</b>`);
+            }
+        }
+
+        async function signOutUser() {
+            try {
+                await firebase.signOut(auth);
+                window.location.reload();
+            } catch (error) {
+                console.error("Sign out failed:", error);
+                showModal("Sign Out Error", "Failed to sign out. Please try again.");
+            }
+        }
+
+        function listenForHistory() {
+            if (!db || !userId) return;
+
+            const historyPath = `/artifacts/${appId}/users/${userId}/charts`;
+            const q = firebase.query(firebase.collection(db, historyPath), firebase.orderBy("timestamp", "desc"));
+
+            firebase.onSnapshot(q, (snapshot) => {
+                const charts = [];
+                snapshot.forEach((doc) => {
+                    charts.push({ id: doc.id, ...doc.data() });
+                });
+                globalData.history = charts; 
+                renderHistory(charts);
+            }, (error) => {
+                console.error("Error listening to history:", error);
+                elements.chartHistoryContainer.innerHTML = `<p class="text-red-500 text-center py-4">Error loading history: ${error.message}</p>`;
+            });
+        }
+
+        async function saveChartConfig(config) {
+            if (!db || !userId) {
+                console.warn("Skipping save: User not signed in.");
+                return;
+            }
+            try {
+                const historyPath = `/artifacts/${appId}/users/${userId}/charts`;
+                await firebase.addDoc(firebase.collection(db, historyPath), {
+                    ...config,
+                    timestamp: firebase.serverTimestamp()
+                });
+            } catch (error) {
+                console.error("Error saving chart config:", error);
+                showModal("Save Error", "Failed to save chart history.");
+            }
+        }
+
+        function renderHistory(charts) {
+            if (charts.length === 0) {
+                elements.chartHistoryContainer.innerHTML = `<p class="text-gray-500 text-center py-4">You have no saved charts yet.</p>`;
+                return;
+            }
+
+            elements.chartHistoryContainer.innerHTML = charts.map(chart => `
+                <div class="history-item p-3 border border-gray-200 rounded-lg flex justify-between items-center transition duration-150" onclick="loadChartFromHistory('${chart.id}')">
+                    <span class="font-medium text-gray-800 truncate">${chart.chartTitle}</span>
+                    <span class="text-xs text-gray-500 ml-4">${new Date(chart.timestamp?.toDate ? chart.timestamp.toDate() : Date.now()).toLocaleDateString()}</span>
+                </div>
+            `).join('');
+        }
+
+        window.loadChartFromHistory = function(chartId) {
+            const charts = globalData.history || [];
+            const config = charts.find(c => c.id === chartId);
+
+            if (!config) {
+                showModal("Load Error", "Chart configuration not found in memory.");
+                return;
+            }
+
+            elements.chartType.value = config.chartType;
+            elements.aggregationMethod.value = config.aggregationMethod;
+            elements.chartTitleInput.value = config.chartTitle;
+
+            if (globalData.headers.length > 0) {
+                elements.labelColumn.value = config.labelIndex;
+                elements.dataColumn.value = config.dataIndex;
+                updateChart(false);
+                showModal("Chart Loaded", `Successfully loaded chart **${config.chartTitle}** from history.`);
+                switchPage('analysisView'); // Switch to analysis view after loading
+            } else {
+                showModal("Load Failed", "Please upload the source CSV file again before loading a chart from history.");
+            }
+        }
+        
+        // --- DASHBOARD AND DATA FUNCTIONS ---
+
+        function renderDashboardSummary() {
+            if (globalData.rows.length > 0) {
+                elements.totalFiles.textContent = '1';
+                elements.totalSheets.textContent = '1'; 
+                elements.totalRows.textContent = globalData.rows.length.toLocaleString();
+                elements.dataQuality.textContent = '95%'; 
+
+                elements.filePlaceholder.classList.add('hidden');
+                
+                const sizeKB = globalData.fileSize / 1024;
+                const sizeMB = sizeKB / 1024;
+                const formattedSize = sizeMB > 1 ? `${sizeMB.toFixed(2)} MB` : `${sizeKB.toFixed(2)} KB`;
+                
+                const uploadMinutes = Math.floor((Date.now() - globalData.uploadTime) / 60000);
+                const timeAgo = uploadMinutes >= 1 ? `Uploaded ${uploadMinutes} minutes ago` : `Uploaded just now`;
+
+                elements.fileListContainer.innerHTML = `
+                    <div id="uploadedFileItem" class="card bg-white p-6 rounded-xl flex justify-between items-center border border-gray-200">
+                        <div class="flex items-center space-x-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                            <div>
+                                <h3 class="font-semibold text-gray-800">${globalData.fileName}</h3>
+                                <p class="text-sm text-gray-500">
+                                    1 sheet · ${globalData.rows.length} rows · ${globalData.headers.length} columns · ${formattedSize}
+                                </p>
+                                <p class="text-xs text-gray-400">${timeAgo}</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="showAnalysisView()" class="px-3 py-1 bg-indigo-100 text-indigo-700 text-sm font-semibold rounded-lg hover:bg-indigo-200 transition duration-150 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                View
+                            </button>
+                            <button onclick="clearData()" class="p-2 text-gray-400 rounded-lg hover:bg-red-100 hover:text-red-500 transition duration-150">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                elements.totalFiles.textContent = '0';
+                elements.totalSheets.textContent = '0';
+                elements.totalRows.textContent = '0';
+                elements.dataQuality.textContent = '0%';
+                elements.fileListContainer.innerHTML = '';
+                elements.filePlaceholder.classList.remove('hidden');
+            }
+        }
+        
+        function showModal(title, message) {
+            elements.modalTitle.textContent = title;
+            elements.modalMessage.innerHTML = message;
+            elements.messageModal.classList.remove('hidden');
+            elements.messageModal.classList.add('flex');
+        }
+
+        function closeModal() {
+            elements.messageModal.classList.add('hidden');
+            elements.messageModal.classList.remove('flex');
+        }
+
+        function parseCSV(text) {
+            const lines = text.split(/\r?\n/).filter(line => line.trim() !== '');
+            if (lines.length === 0) return { headers: [], rows: [] };
+            const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+            const rows = lines.slice(1).map(line => line.split(',').map(d => d.trim().replace(/^"|"$/g, '')));
+            const validRows = rows.filter(row => row.length === headers.length);
+            return { headers, rows: validRows };
+        }
+
+        function renderDataTable() {
+            const { headers, rows } = globalData;
+            if (headers.length === 0) {
+                elements.dataTableContainer.innerHTML = '<p class="p-4 text-center text-gray-500">No data to display.</p>';
+                return;
+            }
+            let html = `
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-indigo-50 sticky top-0">
+                        <tr>
+                            ${headers.map(h => `<th class="px-6 py-3 text-left text-xs font-medium text-indigo-700 uppercase tracking-wider">${h}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        ${rows.slice(0, 50).map(row => `
+                            <tr>
+                                ${row.map(cell => `<td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${cell}</td>`).join('')}
+                            </tr>
+                        `).join('')}
+                        ${rows.length > 50 ? `
+                            <tr>
+                                <td colspan="${headers.length}" class="px-6 py-4 text-center text-sm text-gray-500 bg-gray-50">
+                                    Displaying first 50 rows. Total rows: ${rows.length}
+                                </td>
+                            </tr>
+                        ` : ''}
+                    </tbody>
+                </table>
+            `;
+            elements.dataTableContainer.innerHTML = html;
+        }
+
+        function populateSelectors() {
+            const { headers } = globalData;
+            const optionsHtml = headers.map((h, index) =>
+                `<option value="${index}">${h}</option>`
+            ).join('');
+
+            elements.labelColumn.innerHTML = optionsHtml;
+            elements.dataColumn.innerHTML = optionsHtml;
+
+            if (headers.length > 1) {
+                elements.dataColumn.value = headers.length - 1;
+            }
+        }
+        
+        function isColumnNumeric(dataIndex) {
+            const { rows } = globalData;
+            return rows.some(row => {
+                const value = parseFloat(row[dataIndex]);
+                return !isNaN(value);
+            });
+        }
+
+        window.updateChart = function(shouldSave = true) {
+            const { headers, rows, chartInstance } = globalData;
+            const labelIndex = parseInt(elements.labelColumn.value);
+            const dataIndex = parseInt(elements.dataColumn.value);
+            const chartType = elements.chartType.value;
+            const aggregationMethod = elements.aggregationMethod.value;
+            const customTitle = elements.chartTitleInput.value.trim();
+
+            if (isNaN(labelIndex) || isNaN(dataIndex) || rows.length === 0) {
+                showModal("Configuration Error", "Please select valid columns and ensure data is loaded.");
+                return;
+            }
+
+            if ((aggregationMethod === 'sum' || aggregationMethod === 'avg') && !isColumnNumeric(dataIndex)) {
+                showModal("Chart Error", `The selected column for Data Value (**${headers[dataIndex]}**) does not contain numbers for **${aggregationMethod.toUpperCase()}** calculation. Please select a numerical column.`);
+                return;
+            }
+
+            const labelHeader = headers[labelIndex];
+            const dataHeader = headers[dataIndex];
+            let summaryText = '';
+
+            // 1. Data Aggregation
+            const aggregation = {};
+            rows.forEach(row => {
+                const label = row[labelIndex] || 'N/A';
+                const value = parseFloat(row[dataIndex]);
+
+                if (aggregationMethod === 'count') {
+                    aggregation[label] = (aggregation[label] || 0) + 1;
+                } else if (!isNaN(value)) {
+                    if (!aggregation[label]) {
+                        aggregation[label] = { sum: 0, count: 0 };
+                    }
+                    aggregation[label].sum += value;
+                    aggregation[label].count += 1;
+                }
+            });
+
+            // 2. Prepare Chart.js arrays
+            const chartLabels = Object.keys(aggregation);
+            let chartData;
+            let datasetLabel;
+
+            if (aggregationMethod === 'sum' || aggregationMethod === 'avg') {
+                datasetLabel = aggregationMethod === 'sum' ? `Total ${dataHeader}` : `Avg. ${dataHeader}`;
+                summaryText = aggregationMethod === 'sum' ? `total of **${dataHeader}**` : `average of **${dataHeader}**`;
+
+                chartData = chartLabels.map(label => {
+                    const item = aggregation[label];
+                    if (aggregationMethod === 'sum') {
+                        return item.sum.toFixed(2);
+                    } else { // 'avg'
+                        return (item.sum / (item.count || 1)).toFixed(2);
+                    }
+                });
+            } else if (aggregationMethod === 'count') {
+                datasetLabel = `Record Count`;
+                summaryText = `count of records`;
+                chartData = chartLabels.map(label => aggregation[label]);
+            }
+
+            // 3. Dynamic Coloring
+            const colors = chartLabels.map((_, index) => {
+                const hue = (index * 137.508) % 360;
+                return `hsla(${hue}, 70%, 50%, 0.8)`;
+            });
+            const borderColor = colors.map(c => c.replace('0.8', '1'));
+
+            // 4. Destroy previous chart instance
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            // 5. Configure Chart Options
+            let chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' },
+                    title: {
+                        display: true,
+                        text: customTitle || `${datasetLabel} by ${labelHeader}`
+                    }
+                },
+            };
+
+            if (chartType === 'bar' || chartType === 'line') {
+                chartOptions.scales = {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: datasetLabel
+                        }
+                    }
+                };
+            }
+
+            // 6. Create new chart instance
+            const ctx = elements.dataChart.getContext('2d');
+            globalData.chartInstance = new Chart(ctx, {
+                type: chartType,
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: datasetLabel,
+                        data: chartData,
+                        backgroundColor: chartType === 'line' ? 'rgba(79, 70, 229, 0.3)' : colors,
+                        borderColor: chartType === 'line' ? '#4f46e5' : borderColor,
+                        borderWidth: 1,
+                        fill: chartType === 'line' ? 'start' : false,
+                        tension: chartType === 'line' ? 0.4 : 0,
+                    }]
+                },
+                options: chartOptions
+            });
+
+            const finalTitle = customTitle || `${datasetLabel} by ${labelHeader}`;
+            if (shouldSave) {
+                 showModal("Chart Generated & Saved", `Visualization updated and saved: **${finalTitle}**`);
+            } else {
+                 showModal("Chart Generated", `Visualization updated: **${finalTitle}**`);
+            }
+
+            // 7. Save chart configuration if requested
+            if (shouldSave) {
+                const configToSave = {
+                    chartType,
+                    aggregationMethod,
+                    labelIndex,
+                    dataIndex,
+                    chartTitle: finalTitle,
+                };
+                saveChartConfig(configToSave);
+            }
+        }
+
+        window.clearData = function() {
+            globalData.headers = [];
+            globalData.rows = [];
+            globalData.fileName = null;
+            globalData.fileSize = 0;
+            globalData.uploadTime = null;
+            if (globalData.chartInstance) {
+                globalData.chartInstance.destroy();
+                globalData.chartInstance = null;
+            }
+            elements.csvFileInput.value = '';
+            elements.dataTableContainer.innerHTML = '';
+            elements.labelColumn.innerHTML = '';
+            elements.dataColumn.innerHTML = '';
+            renderDashboardSummary(); 
+            showModal("Data Cleared", "The loaded data has been successfully cleared from the platform.");
+        }
+
+        elements.csvFileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            globalData.fileName = file.name;
+            globalData.fileSize = file.size;
+            globalData.uploadTime = Date.now();
+
+            const reader = new FileReader();
+
+            reader.onload = (e) => {
+                try {
+                    const csvContent = e.target.result;
+                    const parsedData = parseCSV(csvContent);
+
+                    if (parsedData.headers.length === 0 || parsedData.rows.length < 2) {
+                        showModal("Parsing Error", "The CSV file is empty or only contains headers. Please check the file format.");
+                        clearData();
+                        return;
+                    }
+
+                    globalData.headers = parsedData.headers;
+                    globalData.rows = parsedData.rows;
+
+                    renderDashboardSummary();
+                    renderDataTable();
+                    populateSelectors();
+                    updateChart(false); 
+                    showAnalysisView(); // Switch to analysis view after upload
+                    
+                } catch (error) {
+                    console.error("Error processing file:", error);
+                    showModal("An unexpected error occurred", `Could not process the file. Error: ${error.message}`);
+                    clearData();
+                }
+            };
+
+            reader.onerror = () => {
+                showModal("File Read Error", "Failed to read the file. Please try again.");
+                clearData();
+            };
+
+            reader.readAsText(file);
+        });
+
+        // Initialize on load
+        window.onload = () => {
+             initFirebase();
+
+             // Setup initial placeholder chart
+             const ctx = elements.dataChart.getContext('2d');
+             globalData.chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: { labels: ['Upload Data'], datasets: [{ label: 'Data', data: [0], backgroundColor: ['#ccc'] }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: 'Upload a CSV and Sign In to begin analysis.' } } }
+             });
+
+             // Ensure initial page state is correct
+             switchPage(globalData.currentPage);
+             renderDashboardSummary();
+        }
+    </script>
+</body>
+</html>
